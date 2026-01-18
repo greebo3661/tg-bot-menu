@@ -12,9 +12,10 @@ from redis.asyncio import Redis
 from config import settings
 from services.db_service import db
 from middleware.logging_middleware import LoggingMiddleware
+from healthcheck import create_health_server
 
 # Импорт роутеров
-from handlers import start, tasks, deals, motivation
+from handlers import start, tasks, deals, motivation, stats
 
 # Настройка логирования
 logging.basicConfig(
@@ -52,6 +53,7 @@ async def main():
     
     # Регистрация роутеров
     dp.include_router(start.router)
+    dp.include_router(stats.router)  # Добавлен stats
     dp.include_router(tasks.router)
     dp.include_router(deals.router)
     dp.include_router(motivation.router)
@@ -59,8 +61,11 @@ async def main():
     logger.info("🚀 Starting Sales Manager Bot...")
     logger.info(f"Bot: @{(await bot.get_me()).username}")
     logger.info(f"LLM: {settings.LLM_MODEL} @ {settings.LLM_URL}")
-    logger.info(f"Database: {settings.DATABASE_URL.split('@')[1]}")
+    logger.info(f"Database: {settings.DATABASE_URL.split('@')[1] if '@' in settings.DATABASE_URL else 'configured'}")
     logger.info(f"Redis: {settings.REDIS_URL}")
+    
+    # Запуск health check сервера
+    health_runner = await create_health_server()
     
     # Удаляем webhook и старые апдейты
     await bot.delete_webhook(drop_pending_updates=True)
@@ -74,6 +79,8 @@ async def main():
         )
     finally:
         # Graceful shutdown
+        logger.info("🛑 Shutting down...")
+        await health_runner.cleanup()
         await db.close_pool()
         await redis.close()
         await bot.session.close()

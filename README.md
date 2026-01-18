@@ -1,33 +1,59 @@
-# Sales Manager Bot
+# 💼 Sales Manager Bot
 
-Telegram-бот для менеджера по продажам и маркетолога.
+Telegram-бот для менеджеров по продажам на Aiogram 3 с FSM, воронкой продаж и AI-мотивацией.
 
 ## Возможности
 
-- ➕ **Добавление задач** с названием и временем выполнения
-- 📋 **Просмотр задач** с возможностью удаления
-- ➕ **Добавление сделок** с суммой и статусом
-- 💼 **Просмотр сделок** с возможностью изменения статуса
-- ✨ **Генерация мотивации** через LLM (qwen3-14b)
+- 📋 **Задачи** — создание задач с дедлайнами, удаление
+- 💼 **Сделки** — воронка продаж из 8 этапов, смена статусов
+- 📊 **Аналитика** — конверсия, средний чек, статистика
+- ✨ **AI-мотивация** — мотивационные фразы через LLM API
+- 🔍 **Логирование** — все действия пишутся в лог
+- 🏥 **Healthcheck** — endpoint для мониторинга
 
 ## Стек
 
-- **Aiogram 3.16** — фреймворк для Telegram
-- **PostgreSQL** — хранение задач и сделок
-- **Redis** — FSM Storage
-- **qwen3-14b** — LLM для генерации мотивации
-- **Docker Compose** — оркестрация
+- Python 3.11
+- Aiogram 3.15
+- PostgreSQL 17
+- Redis 7
+- Docker Compose
+
+## Воронка продаж
+
+🆕 Новая
+↓
+🔍 Квалификация
+↓
+📊 Презентация
+↓
+🤝 Переговоры
+↓
+📝 Договор
+↓
+💳 Оплата
+↓
+✅ Закрыта / ❌ Отменена
+
+text
+
+## Команды бота
+
+- `/start` — главное меню
+- `/stats` — статистика по сделкам и задачам
+- `/help` — справка
 
 ## Установка
 
 1. Скопируйте `.env.example` в `.env`:
 ```bash
 cp .env.example .env
-Отредактируйте .env — добавьте TELEGRAM_TOKEN и LLM_API_KEY:
+Отредактируйте .env — добавьте токены:
 
 bash
-nano .env
-Запустите бота:
+TELEGRAM_TOKEN=your_bot_token
+LLM_API_KEY=your_llm_key  # опционально
+Запустите:
 
 bash
 docker compose up -d --build
@@ -35,36 +61,10 @@ docker compose up -d --build
 
 bash
 docker compose logs -f bot
-Команды
-/start — Главное меню
+Healthcheck:
 
-/help — Справка
-
-Структура БД
-Таблица tasks
-id — ID задачи
-
-user_id — ID пользователя Telegram
-
-name — Название задачи
-
-time — Время выполнения
-
-created_at — Дата создания
-
-Таблица deals
-id — ID сделки
-
-user_id — ID пользователя Telegram
-
-name — Название сделки
-
-amount — Сумма сделки
-
-status — Статус (В процессе, Закрыта, Отменена)
-
-created_at — Дата создания
-
+bash
+curl http://localhost:8080/health
 Управление
 bash
 # Запуск
@@ -81,5 +81,30 @@ docker compose down
 
 # Проверка БД
 docker compose exec postgres psql -U sales_bot -d sales_bot_db -c "SELECT COUNT(*) FROM tasks;"
+Структура БД
+Таблица tasks
+id — ID задачи
+
+user_id — Telegram user ID
+
+name — название задачи
+
+time — дедлайн
+
+created_at — дата создания
+
+Таблица deals
+id — ID сделки
+
+user_id — Telegram user ID
+
+name — название сделки
+
+amount — сумма (DECIMAL)
+
+status — статус в воронке
+
+created_at — дата создания
+
 Лицензия
 MIT
