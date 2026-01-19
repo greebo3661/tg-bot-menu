@@ -13,6 +13,7 @@ from config import settings
 from services.db_service import db
 from middleware.logging_middleware import LoggingMiddleware
 from healthcheck import create_health_server
+from aiohttp import web
 
 # Импорт роутеров
 from handlers import start, tasks, deals, motivation, stats
@@ -65,7 +66,18 @@ async def main():
     logger.info(f"Redis: {settings.REDIS_URL}")
     
     # Запуск health check сервера
-    health_runner = await create_health_server()
+    health_app, health_port = create_health_server()
+    
+    # Инициализация health runner
+    health_runner = web.AppRunner(health_app)
+    await health_runner.setup()
+    health_site = web.TCPSite(health_runner, '0.0.0.0', health_port)
+    await health_site.start()
+    logger.info(f"✅ Health check server started on port {health_port}")
+
+    # Удаляем webhook и старые апдейты
+    await bot.delete_webhook(drop_pending_updates=True)
+
     
     # Удаляем webhook и старые апдейты
     await bot.delete_webhook(drop_pending_updates=True)
